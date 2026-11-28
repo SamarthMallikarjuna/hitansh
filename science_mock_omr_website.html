@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Science Mock Test | OMR</title>
+<style>
+:root{--ink:#172033;--muted:#65718a;--line:#dce2ec;--bg:#f3f6fb;--card:#fff;--accent:#2457d6;--soft:#eaf0ff;--danger:#c62828}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#14213d;color:white;padding:25px 16px;text-align:center}header h1{margin:0;font-size:clamp(22px,4vw,32px)}header p{margin:6px 0 0;color:#d6def0}
+main{max-width:900px;margin:22px auto;padding:0 14px 50px}
+.panel,.subject{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:18px;margin-bottom:16px;box-shadow:0 3px 12px #1b2b4b0a}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.timer{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.small{font-size:13px;color:var(--muted)}
+button{border:0;border-radius:9px;padding:11px 17px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}.primary{background:var(--accent);color:white}.secondary{background:var(--soft);color:var(--accent)}
+.progress{height:8px;border-radius:10px;background:#e6eaf1;overflow:hidden;margin:12px 0}.progress span{display:block;height:100%;width:100%;background:var(--accent);transition:width .3s}
+input[type=text],input[type=email]{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;font:inherit;background:white;color:var(--ink)}
+.student{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.subject h2{margin:0 0 5px;font-size:20px}.subject-note{color:var(--muted);font-size:13px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.question{border:1px solid var(--line);border-radius:10px;padding:11px;min-width:0}
+.qhead{font-weight:750;font-size:14px}.tag{font-size:11px;color:#3156a8;background:var(--soft);padding:2px 6px;border-radius:5px;margin-left:5px}
+.integer{margin-top:9px}.integer input{width:100%;padding:9px;border:1px solid var(--line);border-radius:7px;font:inherit;letter-spacing:2px}
+.bubbles{display:flex;justify-content:space-between;gap:5px;margin-top:10px}
+.bubbles label{display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer}
+input[type=radio]{accent-color:var(--accent);width:16px;height:16px}
+.submitbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#message{margin-top:12px;font-weight:650}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
+@media(max-width:650px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.student{grid-template-columns:1fr}}
+@media(max-width:380px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>SCIENCE MOCK TEST</h1>
+  <p>Physics · Chemistry · Biology | 36 Questions</p>
+</header>
+<main>
+  <form id="testForm">
+    <!-- Replace YOUR_FORM_ID with the endpoint ID from your Formspree dashboard. -->
+    <input type="hidden" name="_subject" value="Science Mock Test submission">
+    <section class="panel">
+      <div class="top">
+        <div><div class="small">TIME REMAINING</div><div class="timer" id="clock">65:00</div></div>
+        <div class="top">
+          <button type="button" class="primary" id="startBtn">Start Test</button>
+          <button type="button" class="secondary" id="resetBtn">Reset</button>
+        </div>
+      </div>
+      <div class="progress"><span id="progressBar"></span></div>
+      <div class="small" id="timerStatus">The countdown begins when you click Start Test.</div>
+      <div class="student">
+        <label>Student name<input type="text" name="student_name" placeholder="Enter your name" required></label>
+        <label>Class / Roll number<input type="text" name="roll_number" placeholder="Enter class and roll number"></label>
+      </div>
+      <p class="small">Physics Q1–Q4 and Chemistry Q1–Q4 are integer answers (000–999). All other questions are MCQs. Unanswered questions may be left blank.</p>
+    </section>
+
+    <div id="sections"></div>
+
+    <section class="panel">
+      <div class="submitbar">
+        <div><strong id="answered">0 / 36 answered</strong><div class="small">Review your answers before submitting.</div></div>
+        <button type="submit" class="primary" id="submitBtn">Submit Test</button>
+      </div>
+      <div id="message" role="status" aria-live="polite"></div>
+    </section>
+  </form>
+</main>
+<footer>Science Mock Test · OMR Answer Sheet</footer>
+
+<script>
+const sections = [
+  {title:"PHYSICS", code:"P", integer:4},
+  {title:"CHEMISTRY", code:"C", integer:4},
+  {title:"BIOLOGY", code:"B", integer:0}
+];
+const sectionsEl = document.getElementById("sections");
+sections.forEach(section => {
+  const wrap = document.createElement("section");
+  wrap.className = "subject";
+  wrap.innerHTML = `<h2>${section.title}</h2><p class="subject-note">Questions 1–12 · ${section.integer ? "Q1–Q4 integer type; Q5–Q12 MCQ" : "All questions MCQ"}</p><div class="grid"></div>`;
+  const grid = wrap.querySelector(".grid");
+  for(let n=1;n<=12;n++){
+    const name = `${section.code}${n}`;
+    const card = document.createElement("div");
+    card.className = "question";
+    if(n<=section.integer){
+      card.innerHTML = `<div class="qhead">Question ${n}<span class="tag">INTEGER</span></div>
+        <div class="integer"><input type="text" name="${name}" inputmode="numeric" maxlength="3" pattern="[0-9]{3}" placeholder="000–999" aria-label="${section.title} question ${n} answer"></div>`;
+      const input = card.querySelector("input");
+      input.addEventListener("input",()=>{input.value=input.value.replace(/[^0-9]/g,"").slice(0,3);updateCount();});
+    } else {
+      card.innerHTML = `<div class="qhead">Question ${n}</div><div class="bubbles">
+        ${["A","B","C","D"].map(letter=>`<label><input type="radio" name="${name}" value="${letter}">${letter}</label>`).join("")}
+      </div>`;
+      card.querySelectorAll("input").forEach(input=>input.addEventListener("change",updateCount));
+    }
+    grid.appendChild(card);
+  }
+  sectionsEl.appendChild(wrap);
+});
+
+const form=document.getElementById("testForm");
+const clock=document.getElementById("clock");
+const statusEl=document.getElementById("timerStatus");
+const startBtn=document.getElementById("startBtn");
+const submitBtn=document.getElementById("submitBtn");
+const message=document.getElementById("message");
+let remaining=65*60,started=false,finished=false,timer=null;
+
+function displayTime(){
+  const min=Math.floor(remaining/60),sec=remaining%60;
+  clock.textContent=String(min).padStart(2,"0")+":"+String(sec).padStart(2,"0");
+  document.getElementById("progressBar").style.width=(remaining/(65*60)*100)+"%";
+}
+function endTimer(){
+  clearInterval(timer);finished=true;
+  statusEl.textContent="Time is up. Submit your answers now.";
+  document.querySelectorAll("#sections input").forEach(input=>input.disabled=true);
+  startBtn.disabled=true;
+}
+startBtn.addEventListener("click",()=>{
+  if(started||finished)return;
+  started=true;startBtn.disabled=true;
+  statusEl.textContent="Test in progress. You have 65 minutes.";
+  timer=setInterval(()=>{
+    remaining--;displayTime();
+    if(remaining<=0){remaining=0;displayTime();endTimer();}
+  },1000);
+});
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  if(!confirm("Clear all answers and reset the 65-minute timer?"))return;
+  clearInterval(timer);timer=null;remaining=65*60;started=false;finished=false;
+  form.reset();
+  document.querySelectorAll("#sections input").forEach(input=>input.disabled=false);
+  startBtn.disabled=false;submitBtn.disabled=false;
+  statusEl.textContent="The countdown begins when you click Start Test.";
+  message.textContent="";displayTime();updateCount();
+});
+function updateCount(){
+  let count=0;
+  sections.forEach(s=>{for(let n=1;n<=12;n++){
+    const key=s.code+n;
+    const answered=s.integer>=n
+      ? (form.elements[key] && form.elements[key].value.length===3)
+      : !!form.querySelector(`input[name="${key}"]:checked`);
+    if(answered)count++;
+  }});
+  document.getElementById("answered").textContent=`${count} / 36 answered`;
+}
+displayTime();updateCount();
+
+form.addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!started){message.textContent="Please click Start Test before submitting.";return;}
+  if(!form.reportValidity())return;
+  const endpoint="https://formspree.io/f/xkjrazgy";
+  if(endpoint.includes("YOUR_FORM_ID")){
+    message.textContent="Setup needed: add your Formspree form ID in the code before publishing.";
+    return;
+  }
+  submitBtn.disabled=true;message.textContent="Submitting your answers…";
+  const data=new FormData(form);
+  data.append("time_remaining",clock.textContent);
+  data.append("submitted_at",new Date().toLocaleString());
+  try{
+    const response=await fetch(endpoint,{method:"POST",body:data,headers:{Accept:"application/json"}});
+    if(response.ok){
+      clearInterval(timer);finished=true;
+      message.textContent="Your answers have been submitted successfully. Thank you!";
+      form.querySelectorAll("input,button").forEach(el=>el.disabled=true);
+    }else{
+      const result=await response.json().catch(()=>({}));
+      message.textContent=result.errors?.map(x=>x.message).join(", ")||"Submission failed. Please try again.";
+      submitBtn.disabled=false;
+    }
+  }catch(err){
+    message.textContent="Could not connect. Check your internet and try submitting again.";
+    submitBtn.disabled=false;
+  }
+});
+</script>
+</body>
+</html>
